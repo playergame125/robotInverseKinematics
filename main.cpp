@@ -2,17 +2,19 @@
 #include <SDL3/SDL_main.h>
 #include "object.h"
 #include <iostream>
+#include <cmath>
 
 //global position of the mouse
 float mouseX=0;
 float mouseY=0;
 SDL_FRect targetMouse{mouseX,mouseY,20,20};
 motor motor1,motor2;
+arm arm1,arm2;
 int indici[6] = {
     0, 1, 2,  // primo triangolo
     1, 2, 3   // secondo triangolo
 };
-void calculateMotor(motor *mt){
+void calculateMotor1(motor *mt){
     //vertice 1=alto sinistra
     mt->vertici[0].position.x=400;
     mt->vertici[0].position.y=400;
@@ -46,6 +48,92 @@ void calculateMotor(motor *mt){
     mt->vertici[3].color.a=255;
     mt->pivotPoint[0]=mt->vertici[0].position.x+(mt->size/2);
     mt->pivotPoint[1]=mt->vertici[0].position.y+(mt->size/2);
+
+    // printf("pivot point:x=%i-y=%i \n",mt->pivotPoint[0],mt->pivotPoint[1]);
+
+
+
+    //  printf("punto 1:x=%f-y=%f \n",mt->vertici[0].position.x,mt->vertici[0].position.y);
+    //  printf("punto 2:x=%f-y=%f \n",mt->vertici[1].position.x,mt->vertici[1].position.y);
+    //  printf("punto 3:x=%f-y=%f \n",mt->vertici[2].position.x,mt->vertici[2].position.y);
+    //  printf("punto 4:x=%f-y=%f \n",mt->vertici[3].position.x,mt->vertici[3].position.y);
+    
+}
+//
+void updateMotor1(motor *mt){
+    
+}
+
+float RadiansToDegree(float angle){
+    return angle*(180 /M_PI);
+}
+
+//init arm testing only
+void calculateArm1(arm *rm){
+    rm->sizeX=100;
+    rm->sizeY=100;
+    rm->length=100;
+    rm->base=&motor1;
+    
+}
+//update arm testing only
+void updateArm1(arm *rm){
+    rm->posX=rm->base->pivotPoint[0]-(cos(rm->base->current_angle)*rm->length);
+    rm->posY=rm->base->pivotPoint[1]-(sin(rm->base->current_angle)*rm->length);
+    
+}
+
+//---------------------------------------------//
+
+//init arm testing only
+void calculateArm2(arm *rm){
+    rm->sizeX=100;
+    rm->sizeY=100;
+    rm->length=100;
+    rm->base=&motor2;
+    
+}
+//update arm testing only
+void updateArm2(arm *rm){
+    rm->posX=rm->base->pivotPoint[0]-(cos(rm->base->current_angle)*rm->length);
+    rm->posY=rm->base->pivotPoint[1]-(sin(rm->base->current_angle)*rm->length);
+    
+}
+
+void calculateMotor2(motor *mt){
+    //vertice 1=alto sinistra
+    mt->vertici[0].position.x=arm1.posX-(mt->size/2);
+    mt->vertici[0].position.y=arm1.posY-(mt->size/2);
+    mt->vertici[0].color.r=255;
+    mt->vertici[0].color.g=0;
+    mt->vertici[0].color.b=0;
+    mt->vertici[0].color.a=255;
+
+    //vertici 2=alto destra
+    mt->vertici[1].position.x=mt->vertici[0].position.x+mt->size;
+    mt->vertici[1].position.y=mt->vertici[0].position.y;
+    mt->vertici[1].color.r=255;
+    mt->vertici[1].color.g=0;
+    mt->vertici[1].color.b=0;
+    mt->vertici[1].color.a=255;
+
+    //vertici 3=basso sinistra
+    mt->vertici[2].position.x=mt->vertici[0].position.x;
+    mt->vertici[2].position.y=mt->vertici[0].position.y+mt->size;
+    mt->vertici[2].color.r=255;
+    mt->vertici[2].color.g=0;
+    mt->vertici[2].color.b=0;
+    mt->vertici[2].color.a=255;
+
+    //vertici 4=basso destra
+    mt->vertici[3].position.x=mt->vertici[1].position.x;
+    mt->vertici[3].position.y=mt->vertici[1].position.y+mt->size;
+    mt->vertici[3].color.r=255;
+    mt->vertici[3].color.g=0;
+    mt->vertici[3].color.b=0;
+    mt->vertici[3].color.a=255;
+    mt->pivotPoint[0]=arm1.posX;
+    mt->pivotPoint[1]=arm1.posY;
     printf("pivot point:x=%i-y=%i \n",mt->pivotPoint[0],mt->pivotPoint[1]);
 
 
@@ -56,18 +144,48 @@ void calculateMotor(motor *mt){
      printf("punto 4:x=%f-y=%f \n",mt->vertici[3].position.x,mt->vertici[3].position.y);
     
 }
+//----------------------------------------//
+
+
+
+//returns radiant value from 4 points
+float calculateAngle(int x1,int x2,int y1,int y2){
+    return atan2(y1-y2,x1-x2);
+}
 
 
 void init(){
-    calculateMotor(&motor1);
+    calculateMotor1(&motor1);
+    calculateArm1(&arm1);
+    calculateMotor2(&motor2);
+    calculateArm2(&arm2);
     
 }
+
 
 void calculate(){
     SDL_GetMouseState(&mouseX,&mouseY);
     targetMouse.x=mouseX;
     targetMouse.y=mouseY;
+    //calculate motor angle to mouse test only
+    motor1.current_angle=calculateAngle(arm1.base->pivotPoint[0],mouseX,arm1.base->pivotPoint[1],mouseY);
+    //calculate motor angle to mouse test only
+    motor2.current_angle=calculateAngle(arm2.base->pivotPoint[0],mouseX,arm2.base->pivotPoint[1],mouseY);
+
+    
+
+    updateArm1(&arm1);
+    //calculate second motor position
+    calculateMotor2(&motor2);
+    //calculate second arm position
+    updateArm2(&arm2);
+    
+    std::cout<< "degree:"<<arm1.base->current_angle<<" |radiant="<<RadiansToDegree(arm1.base->current_angle)<<std::endl;
+    std::cout<< "sin:"<<sin(RadiansToDegree(arm1.base->current_angle))<<" |cos="<<cos(RadiansToDegree(arm1.base->current_angle))<<std::endl;
+    std::cout<< "posX:"<<arm1.posX<<"PivotX:"<<arm1.base->pivotPoint[0] <<" |posY="<<arm1.posY <<"PivotY:"<<arm1.base->pivotPoint[1]<<std::endl;
 }
+
+
 void render(SDL_Renderer *renderer){
     SDL_SetRenderDrawColor(renderer,255,255,255,255);
     SDL_RenderClear(renderer);
@@ -77,8 +195,14 @@ void render(SDL_Renderer *renderer){
     SDL_RenderFillRect(renderer,&targetMouse);
     //
     SDL_RenderGeometry(renderer,NULL,motor1.vertici,4,indici,6);
+    SDL_RenderGeometry(renderer,NULL,motor2.vertici,4,indici,6);
     SDL_SetRenderDrawColor(renderer,0,255,0,255);
-    SDL_RenderLine(renderer,motor1.pivotPoint[0],motor1.pivotPoint[1],mouseX,mouseY);
+    //
+    //SDL_RenderLine(renderer,motor1.pivotPoint[0],motor1.pivotPoint[1],mouseX,mouseY);
+    //render arm1
+    SDL_RenderLine(renderer,arm1.base->pivotPoint[0],arm1.base->pivotPoint[1],arm1.posX,arm1.posY);
+    //render arm2
+    SDL_RenderLine(renderer,arm2.base->pivotPoint[0],arm2.base->pivotPoint[1],arm2.posX,arm2.posY);
     SDL_RenderPresent(renderer);
 }
 
