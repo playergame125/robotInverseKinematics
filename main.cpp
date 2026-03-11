@@ -67,6 +67,9 @@ void updateMotor1(motor *mt){
 float RadiansToDegree(float angle){
     return angle*(180 /M_PI);
 }
+float DegreeToRadians(float angle){
+    return angle*(M_PI /180);
+}
 
 //init arm testing only
 void calculateArm1(arm *rm){
@@ -78,7 +81,7 @@ void calculateArm1(arm *rm){
 }
 //update arm testing only
 void updateArm1(arm *rm){
-    rm->posX=rm->base->pivotPoint[0]-(cos(rm->base->current_angle)*rm->length);
+    rm->posX=rm->base->pivotPoint[0]+(cos(rm->base->current_angle)*rm->length);
     rm->posY=rm->base->pivotPoint[1]-(sin(rm->base->current_angle)*rm->length);
     
 }
@@ -95,7 +98,7 @@ void calculateArm2(arm *rm){
 }
 //update arm testing only
 void updateArm2(arm *rm){
-    rm->posX=rm->base->pivotPoint[0]-(cos(rm->base->current_angle)*rm->length);
+    rm->posX=rm->base->pivotPoint[0]+(cos(rm->base->current_angle)*rm->length);
     rm->posY=rm->base->pivotPoint[1]-(sin(rm->base->current_angle)*rm->length);
     
 }
@@ -147,12 +150,52 @@ void calculateMotor2(motor *mt){
 //----------------------------------------//
 
 
+//---------------------------------------//
+float clamp(float value, float min, float max) {
+    if (value < min) return min;
+    if (value > max) return max;
+    return value;
+}
+//fatto da claude da verificare se funziona bene
+void solveIK(float targetX, float targetY) {
+    const float MIN_ANGLE = 20.0f * (M_PI / 180.0f);
+    const float MAX_ANGLE = 160.0f * (M_PI / 180.0f);
+    float l1 = arm1.length;
+    float l2 = arm2.length;
+
+    float dx = targetX - motor1.pivotPoint[0];
+    float dy = -(targetY - motor1.pivotPoint[1]);
+
+    float dist = sqrt(dx*dx + dy*dy);
+    float maxDist = l1 + l2;
+    if (dist > maxDist) dist = maxDist;
+
+    float cosTheta2 = (dist*dist - l1*l1 - l2*l2) / (2 * l1 * l2);
+    cosTheta2 = fmax(-1.0f, fmin(1.0f, cosTheta2));
+
+    // usa sempre elbow up, theta2 sempre negativo
+    float theta2 = -acos(cosTheta2);
+
+    float k1 = l1 + l2 * cos(theta2);
+    float k2 = l2 * sin(theta2);
+    float theta1 = atan2(dy, dx) - atan2(k2, k1);
+
+    while (theta1 < 0) theta1 += 2 * M_PI;
+    while (theta1 > 2 * M_PI) theta1 -= 2 * M_PI;
+
+    theta1 = fmax(MIN_ANGLE, fmin(MAX_ANGLE, theta1));
+
+    motor1.current_angle = theta1;
+    motor2.current_angle = theta1 + theta2;
+}
+//---------------------------------------//
+
+
 
 //returns radiant value from 4 points
 float calculateAngle(int x1,int x2,int y1,int y2){
     return atan2(y1-y2,x1-x2);
 }
-
 
 void init(){
     calculateMotor1(&motor1);
@@ -168,9 +211,10 @@ void calculate(){
     targetMouse.x=mouseX;
     targetMouse.y=mouseY;
     //calculate motor angle to mouse test only
-    motor1.current_angle=calculateAngle(arm1.base->pivotPoint[0],mouseX,arm1.base->pivotPoint[1],mouseY);
+    //motor1.current_angle=calculateAngle(arm1.base->pivotPoint[0],mouseX,arm1.base->pivotPoint[1],mouseY);
     //calculate motor angle to mouse test only
-    motor2.current_angle=calculateAngle(arm2.base->pivotPoint[0],mouseX,arm2.base->pivotPoint[1],mouseY);
+    //motor2.current_angle=calculateAngle(arm2.base->pivotPoint[0],mouseX,arm2.base->pivotPoint[1],mouseY);
+    solveIK(mouseX, mouseY);
 
     
 
@@ -184,7 +228,15 @@ void calculate(){
     std::cout<< "sin:"<<sin(RadiansToDegree(arm1.base->current_angle))<<" |cos="<<cos(RadiansToDegree(arm1.base->current_angle))<<std::endl;
     std::cout<< "posX:"<<arm1.posX<<"PivotX:"<<arm1.base->pivotPoint[0] <<" |posY="<<arm1.posY <<"PivotY:"<<arm1.base->pivotPoint[1]<<std::endl;
 }
-
+//get the current angle of every motor
+void GetReality(){
+    //read the real angle of the motors;
+    //motor1.realAngle=
+    //-----------//
+    //motor2.realAngle=
+    //----------//
+    
+}
 
 void render(SDL_Renderer *renderer){
     SDL_SetRenderDrawColor(renderer,255,255,255,255);
