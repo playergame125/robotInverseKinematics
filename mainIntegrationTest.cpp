@@ -20,18 +20,21 @@ int indici[6] = {
     1, 2, 3   // secondo triangolo
 };
 
-// converte angolo (0-180) in duty cycle
-int angleToDuty(int angle) {
-    return (int)(500000.0 + (angle * (2500000.0 - 500000.0) / 180.0));
-}
-//
-void setAngle(int angle) {
-    pwmWrite("duty_cycle", std::to_string(angleToDuty(angle)));
-}
 //
 void pwmWrite(const std::string& file, const std::string& value) {
     std::ofstream f(PWM + file);
     f << value;
+}
+ 
+
+// converte angolo (0-180) in duty cycle
+int angleToDuty(int angle) {
+    int normal = (int)(500000.0 + (angle * (2500000.0 - 500000.0) / 180.0));
+    return 20000000 - normal; // inverti per polarity: inverse
+}
+//
+void setAngle(int angle) {
+    pwmWrite("duty_cycle", std::to_string(angleToDuty(angle)));
 }
  
 
@@ -79,10 +82,6 @@ void calculateMotor1(motor *mt){
     //  printf("punto 3:x=%f-y=%f \n",mt->vertici[2].position.x,mt->vertici[2].position.y);
     //  printf("punto 4:x=%f-y=%f \n",mt->vertici[3].position.x,mt->vertici[3].position.y);
     
-}
-// converte angolo (0-180) in duty cycle
-int angleToDuty(int angle) {
-    return (int)(500000.0 + (angle * (2500000.0 - 500000.0) / 180.0));
 }
 
 //
@@ -256,7 +255,7 @@ void calculate(){
     //calculate second arm position
     updateArm2(&arm2);
     
-    setAngle(DegreeToRadians(arm1.base->current_angle));
+    setAngle(RadiansToDegree(arm1.base->current_angle));
 
 
     
